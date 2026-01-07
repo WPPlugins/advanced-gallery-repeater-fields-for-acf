@@ -3,7 +3,7 @@
  * Plugin Name: Advanced Gallery & Repeater Fields for ACF
  * Plugin URI: https://uxdesignexperts.com/wordpress-plugins/advanced-gallery-repeater-fields-acf/
  * Description: Advanced ACF field types - Enhanced Gallery and Enhanced Repeater with built-in layouts (masonry, carousel, accordion, tabs, timeline). Works with ACF Free & Pro!
- * Version: 2.1.3
+ * Version: 2.0.1
  * Author: UXD Experts
  * Author URI: https://uxdesignexperts.com
  * License: GPL v2 or later
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('AGRFUXD_VERSION', '2.1.3');
+define('AGRFUXD_VERSION', '2.0.1');
 define('AGRFUXD_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AGRFUXD_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AGRFUXD_PLUGIN_BASENAME', plugin_basename(__FILE__));

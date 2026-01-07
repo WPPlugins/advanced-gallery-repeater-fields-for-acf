@@ -54,35 +54,13 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
         // Tell ACF's JavaScript that this field supports sub-fields
         $inline_script = "
         (function($) {
-            if (typeof acf === 'undefined') return;
-
-            // Wait for ACF to be fully ready
-            acf.addAction('ready', function() {
-                // Register field type support for sub-fields
-                if (acf.getFieldType) {
-                    var fieldType = acf.getFieldType('enhanced_repeater');
-                    if (fieldType) {
-                        fieldType.supports = fieldType.supports || {};
-                        fieldType.supports.sub_fields = true;
-                    }
+            if (typeof acf !== 'undefined' && acf.getFieldType) {
+                var fieldType = acf.getFieldType('enhanced_repeater');
+                if (fieldType) {
+                    fieldType.supports = fieldType.supports || {};
+                    fieldType.supports.sub_fields = true;
                 }
-
-                // Also add to the field types data if it exists
-                if (acf.data && acf.data.fieldTypes) {
-                    acf.data.fieldTypes['enhanced_repeater'] = acf.data.fieldTypes['enhanced_repeater'] || {};
-                    acf.data.fieldTypes['enhanced_repeater'].supports = acf.data.fieldTypes['enhanced_repeater'].supports || {};
-                    acf.data.fieldTypes['enhanced_repeater'].supports.sub_fields = true;
-                }
-            });
-
-            // Ensure sub-fields are included when saving the field group
-            acf.addFilter('prepare_field_for_save', function(field) {
-                if (field.type === 'enhanced_repeater') {
-                    // Ensure sub_fields property exists
-                    field.sub_fields = field.sub_fields || [];
-                }
-                return field;
-            });
+            }
         })(jQuery);
         ";
 
@@ -124,21 +102,10 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
      * This is the KEY method that shows the Sub Fields UI!
      */
     public function render_field_settings($field) {
-        // Ensure sub_fields is an array
-        $sub_fields = isset($field['sub_fields']) && is_array($field['sub_fields']) ? $field['sub_fields'] : array();
-
-        // Get the parent ID - use ID if available, fall back to key for new fields
-        $parent = 0;
-        if (!empty($field['ID'])) {
-            $parent = $field['ID'];
-        } elseif (!empty($field['key'])) {
-            $parent = $field['key'];
-        }
-
         // Sub Fields section - CRITICAL: This shows the "+ Add Field" UI
         $args = array(
-            'fields' => $sub_fields,
-            'parent' => $parent,
+            'fields' => $field['sub_fields'],
+            'parent' => $field['ID'],
         );
         ?>
         <div class="acf-field acf-field-setting-sub_fields" data-setting="repeater" data-name="sub_fields">
@@ -198,84 +165,12 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
 
 
     /**
-     * Load field configuration (for Field Group editor)
-     * This ensures sub-fields are loaded when editing the field group
-     */
-    public function load_field($field) {
-        // Ensure sub_fields is set
-        if (!isset($field['sub_fields'])) {
-            $field['sub_fields'] = array();
-        }
-
-        // Load sub-fields if we have a valid field key
-        if (!empty($field['key'])) {
-            $sub_fields = acf_get_fields($field);
-            if (is_array($sub_fields)) {
-                $field['sub_fields'] = $sub_fields;
-            }
-        }
-
-        return $field;
-    }
-
-    /**
-     * Update field configuration (when saving Field Group)
-     * This ensures sub-fields are properly saved with the parent field
-     */
-    public function update_field($field) {
-        // Ensure sub_fields array exists
-        if (!isset($field['sub_fields'])) {
-            $field['sub_fields'] = array();
-        }
-
-        return $field;
-    }
-
-    /**
-     * Delete field (when removing from Field Group)
-     * This cleans up sub-fields when the parent field is deleted
-     */
-    public function delete_field($field) {
-        // Get sub-fields
-        if (!empty($field['sub_fields'])) {
-            foreach ($field['sub_fields'] as $sub_field) {
-                acf_delete_field($sub_field['ID']);
-            }
-        }
-    }
-
-    /**
-     * Duplicate field (when duplicating in Field Group)
-     * This properly duplicates sub-fields when the parent field is duplicated
-     */
-    public function duplicate_field($field) {
-        // Duplicate sub-fields if they exist
-        if (!empty($field['sub_fields'])) {
-            $new_sub_fields = array();
-            foreach ($field['sub_fields'] as $sub_field) {
-                $new_sub_field = acf_duplicate_field($sub_field['ID'], $field['ID']);
-                if ($new_sub_field) {
-                    $new_sub_fields[] = $new_sub_field;
-                }
-            }
-            $field['sub_fields'] = $new_sub_fields;
-        }
-
-        return $field;
-    }
-
-    /**
      * Prepare field for input
      */
     public function prepare_field($field) {
         // Ensure field key exists
         if (empty($field['key'])) {
             return $field;
-        }
-
-        // Ensure sub_fields are loaded
-        if (empty($field['sub_fields'])) {
-            $field['sub_fields'] = acf_get_fields($field);
         }
 
         // Ensure value is loaded
@@ -398,20 +293,7 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
             <?php foreach ($sub_fields as $sub_field) :
                 // Use cleaner prefix approach (like ACF Pro does)
                 $sub_field['prefix'] = $field['name'] . '[' . $i . ']';
-
-                // Try multiple possible keys for the sub-field value
-                // ACF may store/retrieve values using key, _name, or name depending on context
-                $sub_field_value = null;
-                if (is_array($value)) {
-                    if (isset($value[$sub_field['key']])) {
-                        $sub_field_value = $value[$sub_field['key']];
-                    } elseif (isset($value[$sub_field['_name']])) {
-                        $sub_field_value = $value[$sub_field['_name']];
-                    } elseif (isset($value[$sub_field['name']])) {
-                        $sub_field_value = $value[$sub_field['name']];
-                    }
-                }
-                $sub_field['value'] = $sub_field_value;
+                $sub_field['value'] = isset($value[$sub_field['key']]) ? $value[$sub_field['key']] : (isset($value[$sub_field['_name']]) ? $value[$sub_field['_name']] : '');
 
                 // Render field
                 acf_render_field_wrap($sub_field, 'td');
@@ -493,56 +375,5 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
         $value = array_values($value);
 
         return $value;
-    }
-
-    /**
-     * Load value from database
-     */
-    public function load_value($value, $post_id, $field) {
-        // Handle serialized data
-        if (is_string($value) && !empty($value)) {
-            $value = maybe_unserialize($value);
-        }
-
-        // Ensure we have an array
-        if (!is_array($value)) {
-            return array();
-        }
-
-        // Get sub-fields for key mapping
-        $sub_fields = acf_get_fields($field);
-
-        if (empty($sub_fields)) {
-            return $value;
-        }
-
-        // Normalize the value structure - ensure consistent key usage
-        $normalized_value = array();
-        foreach ($value as $row_index => $row) {
-            if (!is_array($row)) {
-                continue;
-            }
-
-            $normalized_row = array();
-            foreach ($sub_fields as $sub_field) {
-                $sub_field_value = null;
-
-                // Try to find the value using different possible keys
-                if (isset($row[$sub_field['key']])) {
-                    $sub_field_value = $row[$sub_field['key']];
-                } elseif (isset($row[$sub_field['_name']])) {
-                    $sub_field_value = $row[$sub_field['_name']];
-                } elseif (isset($row[$sub_field['name']])) {
-                    $sub_field_value = $row[$sub_field['name']];
-                }
-
-                // Store using _name for consistency (this is what ACF uses in form inputs)
-                $normalized_row[$sub_field['_name']] = $sub_field_value;
-            }
-
-            $normalized_value[$row_index] = $normalized_row;
-        }
-
-        return $normalized_value;
     }
 }
