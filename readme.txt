@@ -1,9 +1,9 @@
 === Advanced Gallery & Repeater Fields for ACF ===
 Contributors: uxdexperts
-Tags: acf, gallery, repeater, custom fields, acf addon,advance custom field
+Tags: acf, gallery, repeater, custom fields, acf addon
 Requires at least: 5.8
 Tested up to: 6.9
-Stable tag: 2.0.1
+Stable tag: 2.1.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -14,9 +14,18 @@ Advanced ACF fields with built-in layouts. Works with free ACF! Gallery & Repeat
 
 **Advanced Gallery & Repeater Fields for ACF** supercharges Advanced Custom Fields with two powerful field types that include built-in frontend display options. No coding required!
 
+**NEW in v1.2.0:** Enhanced Repeater now works with **ACF Free**! No need for ACF Pro anymore.
+
 = Enhanced Gallery Field =
 
 Transform your image galleries with professional layouts - no coding needed!
+
+**Available Layouts:**
+* **Grid** - Responsive grid with customizable columns (1-6)
+* **Masonry** - Pinterest-style masonry layout
+* **Carousel/Slider** - Touch-enabled slider with autoplay, arrows, and dots
+* **Justified** - Flickr-style justified rows with perfect alignment
+* **Lightbox** - Built-in lightbox modal with thumbnails, keyboard navigation, and swipe support
 
 **Gallery Features:**
 * WordPress Media Library integration
@@ -68,7 +77,12 @@ Create beautiful repeating content sections with pre-built templates.
 
 * Photography portfolios
 * Product galleries
+* Team member listings
+* Testimonials
+* FAQs
 * Services showcases
+* Timeline histories
+* Feature comparisons
 * And much more!
 
 = WP All Import Compatibility =
@@ -241,6 +255,40 @@ For support requests, please visit our [support forum](https://uxdesignexperts.c
 6. Enhanced Repeater field in admin - Add, remove, duplicate, and reorder rows without ACF Pro
 
 == Changelog ==
+
+= 2.1.3 - 2026-01-30 =
+**Enhanced Repeater Widget Styling & Layout Improvements**
+
+* **NEW:** Item Layout options for Grid/List - Stacked (Vertical), Side by Side (Horizontal), Image Right
+* **NEW:** Vertical alignment control for horizontal item layouts
+* **NEW:** Image Position option (Top/Bottom) for stacked layouts
+* **NEW:** Image Style section with border radius, border, box shadow, object fit, height, and spacing controls
+* **NEW:** Title Style section with typography, color, spacing, and alignment controls
+* **NEW:** Content Style section with typography, color, and alignment controls
+* **NEW:** Table Style section with header/cell colors, typography, borders, and padding
+* **NEW:** Accordion Style section with header colors, typography, and icon styling
+* **NEW:** Tabs Style section with tab colors, active states, and typography
+* **FIXED:** Table layout now only shows columns that contain data (hides empty conditional columns)
+* **FIXED:** Image field displaying attachment ID instead of actual image
+* **FIXED:** Grid columns not respecting selected value (was always using default width)
+* **REMOVED:** Duplicate "Cards" layout (same functionality as Grid)
+* **IMPROVED:** Mobile responsive styles - horizontal layouts stack on smaller screens
+* **IMPROVED:** Better image handling for ACF array, ID, and URL return formats
+
+= 2.1.0 - 2026-01-29 =
+**New Elementor Widgets & Repeater Field Fixes**
+
+* **NEW:** ACF Enhanced Gallery Elementor widget with Grid, Masonry, Carousel, and Justified layouts
+* **NEW:** ACF Enhanced Repeater Elementor widget with Grid, List, Cards, Accordion, Tabs, Timeline, and Table layouts
+* **NEW:** Custom widget category "ACF Gallery & Repeater" in Elementor
+* **NEW:** Preview Post ID setting for Elementor template editing (WooCommerce product templates support)
+* **NEW:** Custom HTML template support for repeater widget with field placeholders ({{field_name}})
+* **FIXED:** Enhanced Repeater sub-fields not persisting after saving in ACF Field Group editor
+* **FIXED:** Select field values not showing after save in repeater rows
+* **ADDED:** load_field, update_field, delete_field, and duplicate_field methods for proper sub-field handling
+* **ADDED:** Proper post ID detection for Elementor and WooCommerce product templates
+* **IMPROVED:** Better JavaScript support for ACF sub-field recognition
+* **IMPROVED:** Normalized value structure for consistent sub-field key handling
 
 = 2.0.1 - 2026-01-04 =
 **Code Refactoring & WordPress.org Compliance**
