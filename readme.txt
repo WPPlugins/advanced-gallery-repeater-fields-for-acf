@@ -3,7 +3,7 @@ Contributors: uxdexperts
 Tags: acf, gallery, repeater, custom fields, acf addon
 Requires at least: 5.8
 Tested up to: 6.9
-Stable tag: 2.1.3
+Stable tag: 2.1.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -13,8 +13,6 @@ Advanced ACF fields with built-in layouts. Works with free ACF! Gallery & Repeat
 == Description ==
 
 **Advanced Gallery & Repeater Fields for ACF** supercharges Advanced Custom Fields with two powerful field types that include built-in frontend display options. No coding required!
-
-**NEW in v1.2.0:** Enhanced Repeater now works with **ACF Free**! No need for ACF Pro anymore.
 
 = Enhanced Gallery Field =
 
@@ -255,6 +253,13 @@ For support requests, please visit our [support forum](https://uxdesignexperts.c
 6. Enhanced Repeater field in admin - Add, remove, duplicate, and reorder rows without ACF Pro
 
 == Changelog ==
+
+= 2.1.4 - 2026-05-05 =
+**Fixed Revision History Warning**
+
+* **FIXED:** "Array to string conversion" warning when viewing post revision history for Enhanced Repeater fields
+* **FIXED:** Added custom revision field formatting to convert nested repeater data into readable string format
+* **IMPROVED:** Enhanced Repeater fields now display cleanly in WordPress revision comparisons with sub-field labels and values
 
 = 2.1.3 - 2026-01-30 =
 **Enhanced Repeater Widget Styling & Layout Improvements**
@@ -520,10 +525,6 @@ The plugin uses CSS custom properties for easy theming:
 * `.agrfuxd-tabs` - Tabs layout
 * `.agrfuxd-repeater-timeline` - Timeline layout
 
-= Hooks & Filters =
-
-Coming in v1.3.0 - Custom hooks for advanced developers.
-
 == Privacy Policy ==
 
 This plugin does not collect, store, or transmit any user data. All content is stored locally in your WordPress database using standard ACF methods.
@@ -531,11 +532,3 @@ This plugin does not collect, store, or transmit any user data. All content is s
 == Credits ==
 
 Developed by [UXD Experts](https://uxdesignexperts.com) - WordPress experts specializing in user experience and custom development.
-
-== Support This Plugin ==
-
-If you find this plugin helpful, please:
-* Rate it 5 stars on WordPress.org
-* Share it with other WordPress developers
-* [Donate](https://uxdesignexperts.com/donate/) to support development
-* Follow us on [Twitter](https://twitter.com/uxdexperts)

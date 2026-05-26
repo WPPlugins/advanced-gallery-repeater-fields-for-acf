@@ -41,6 +41,9 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
             'layout' => 'table',
             'button_label' => __('Add Row', 'advanced-gallery-repeater-fields-for-acf'),
         );
+
+        // Register revision field filters to handle repeater data in post revisions
+        add_filter('_wp_post_revision_fields', array($this, 'register_revision_field_filters'), 20, 2);
     }
 
     /**
@@ -544,5 +547,77 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
         }
 
         return $normalized_value;
+    }
+
+    /**
+     * Register revision field filters for enhanced repeater fields
+     *
+     * Hooks into _wp_post_revision_fields to detect enhanced_repeater fields
+     * and add custom formatting filters before ACF processes them
+     */
+    public function register_revision_field_filters($fields, $post) {
+        $post_id = is_object($post) ? $post->ID : (is_array($post) ? $post['ID'] : 0);
+        if (!$post_id) {
+            return $fields;
+        }
+
+        $meta = get_post_meta($post_id);
+        foreach ($meta as $name => $value) {
+            if (strpos($name, '_') === 0) {
+                continue;
+            }
+            $key = isset($meta['_' . $name]) ? $meta['_' . $name][0] : null;
+            if (!$key) {
+                continue;
+            }
+            $field = acf_get_field($key);
+            if (!$field || $field['type'] !== 'enhanced_repeater') {
+                continue;
+            }
+            add_filter("_wp_post_revision_field_{$name}", array($this, 'format_repeater_revision_value'), 9, 4);
+        }
+        return $fields;
+    }
+
+    /**
+     * Format repeater revision value for display
+     *
+     * Converts nested array data into a readable string format
+     * to prevent "Array to string conversion" warnings in revision history
+     */
+    public function format_repeater_revision_value($value, $field_name, $post, $direction) {
+        $raw = maybe_unserialize($value);
+        if (!is_array($raw)) {
+            return $value;
+        }
+
+        $label_map = array();
+        $meta_key = get_post_meta($post->ID, '_' . $field_name, true);
+        if ($meta_key) {
+            $field = acf_get_field($meta_key);
+            if ($field && !empty($field['sub_fields'])) {
+                foreach ($field['sub_fields'] as $sub) {
+                    $label_map[$sub['name']] = $sub['label'];
+                    $label_map[$sub['key']] = $sub['label'];
+                }
+            }
+        }
+
+        $lines = array();
+        foreach ($raw as $i => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $cells = array();
+            foreach ($row as $key => $val) {
+                if (is_array($val)) {
+                    $val = implode(', ', array_map('strval', $val));
+                }
+                $label = isset($label_map[$key]) ? $label_map[$key] : $key;
+                $cells[] = $label . ': ' . $val;
+            }
+            $lines[] = 'Row ' . ($i + 1) . ' [' . implode(' | ', $cells) . ']';
+        }
+        return implode("\n", $lines);
     }
 }
