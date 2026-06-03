@@ -181,11 +181,11 @@ if (function_exists('agrfuxd_render_enhanced_gallery')) {
                     <div class="agrfuxd-code-example">
                         <h3><?php esc_html_e('Repeater with have_rows()', 'advanced-gallery-repeater-fields-for-acf'); ?></h3>
                         <pre><code>&lt;?php
-// Standard ACF repeater usage
+// Using Enhanced Repeater with have_rows() and agrfuxd_get_sub_field()
 if (have_rows('team_members')) :
     while (have_rows('team_members')) : the_row();
-        $name = get_sub_field('name');
-        $photo = get_sub_field('photo');
+        $name = agrfuxd_get_sub_field('name');
+        $photo = agrfuxd_get_sub_field('photo');
 
         echo '&lt;div class="member"&gt;';
         echo '&lt;h3&gt;' . esc_html($name) . '&lt;/h3&gt;';

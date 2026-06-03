@@ -2,8 +2,8 @@
 Contributors: uxdexperts
 Tags: acf, gallery, repeater, custom fields, acf addon
 Requires at least: 5.8
-Tested up to: 6.9
-Stable tag: 2.1.4
+Tested up to: 7.0
+Stable tag: 2.1.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -253,6 +253,13 @@ For support requests, please visit our [support forum](https://uxdesignexperts.c
 6. Enhanced Repeater field in admin - Add, remove, duplicate, and reorder rows without ACF Pro
 
 == Changelog ==
+
+= 2.1.5 - 2026-05-05 =
+**Added Enhanced Sub-Field Helper**
+
+* **NEW:** `agrfuxd_get_sub_field()` helper function for easier sub-field access in repeater loops
+* **IMPROVED:** Code examples in settings page now use the new helper function
+* **IMPROVED:** Better sub-field value formatting (auto-handles images, files, arrays)
 
 = 2.1.4 - 2026-05-05 =
 **Fixed Revision History Warning**

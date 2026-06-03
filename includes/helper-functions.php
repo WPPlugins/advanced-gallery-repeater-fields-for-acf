@@ -13,6 +13,55 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Enhanced get_sub_field helper function
+ *
+ * A wrapper around ACF's get_sub_field() with additional formatting options.
+ * Use within have_rows() loops for Easy Repeater or Enhanced Repeater fields.
+ *
+ * @param string $selector Field name or field key
+ * @param bool   $format Whether to format the value based on field type (default: true)
+ * @return mixed The sub-field value or formatted value
+ *
+ * @example
+ * if (have_rows('team_members')) :
+ *     while (have_rows('team_members')) : the_row();
+ *         $name = agrfuxd_get_sub_field('name');
+ *         $photo = agrfuxd_get_sub_field('photo');
+ *         $email = agrfuxd_get_sub_field('email');
+ *     endwhile;
+ * endif;
+ */
+function agrfuxd_get_sub_field($selector, $format = true) {
+    // Get the raw value from ACF
+    $value = get_sub_field($selector);
+
+    // Return null if no value
+    if ($value === null || $value === '' || $value === false) {
+        return null;
+    }
+
+    // If formatting is disabled, return raw value
+    if (!$format) {
+        return $value;
+    }
+
+    // Auto-format based on value type
+    if (is_array($value)) {
+        // For image/file arrays, return the URL
+        if (isset($value['url'])) {
+            return $value['url'];
+        }
+        // For arrays with ID, return as comma-separated string
+        if (isset($value['ID'])) {
+            return $value['ID'];
+        }
+    }
+
+    // Return formatted value
+    return $value;
+}
+
+/**
  * Gallery Shortcode
  *
  * Usage: [agrfuxd_gallery field="field_name" post_id="123"]
