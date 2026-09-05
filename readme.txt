@@ -3,7 +3,7 @@ Contributors: uxdexperts
 Tags: acf, gallery, repeater, custom fields, acf addon
 Requires at least: 5.8
 Tested up to: 7.0
-Stable tag: 2.1.5
+Stable tag: 2.1.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -253,6 +253,21 @@ For support requests, please visit our [support forum](https://uxdesignexperts.c
 6. Enhanced Repeater field in admin - Add, remove, duplicate, and reorder rows without ACF Pro
 
 == Changelog ==
+
+= 2.1.6 - 2026-09-03 =
+**Fixed Repeater Loops, WP All Import Support, and Lightbox Navigation**
+
+* **FIXED:** `get_sub_field()` returned nothing inside a `have_rows()` loop. Rows were stored keyed by sub-field name, but ACF resolves row values by sub-field key. Existing content is read in either format, so no re-saving is needed.
+* **FIXED:** `get_field()` now runs each sub-field value through its own field type's formatter, so image, file, post object, and date sub-fields return the same shape as ACF's native repeater.
+* **FIXED:** WP All Import reported "This field type is not supported" for Enhanced Gallery and Enhanced Repeater. Both field types are now mapped to WP All Import's own gallery and repeater importers, including their sub-field mapping screens.
+* **FIXED:** Enhanced Repeater now also reads ACF's native repeater meta layout, which is what WP All Import writes, so imported rows show up in the editor and on the front end.
+* **FIXED:** Enhanced Repeater sub-fields were dropped by ACF's import/export pipeline, so field groups saved to local JSON (`acf-json`), exported from Tools, or registered with `acf_add_local_field_group()` came back with an empty repeater.
+* **FIXED:** Lightbox previous/next buttons were invisible on most themes. The arrow icons inherited the theme's body text colour instead of white.
+* **FIXED:** Page could no longer be scrolled after closing the lightbox. The scroll lock now clears the styles it applied instead of restoring the body's computed `overflow`/`position`.
+* **FIXED:** Lightbox counter was one too high and the last "next" step showed an empty slide; the gallery's own modal was being counted as an image.
+* **FIXED:** Lightbox image stayed blank when the browser served it from cache or when the same image was reopened.
+* **FIXED:** Lightbox and carousel buttons no longer submit a surrounding form.
+* **IMPROVED:** Previous/next arrows are hidden for single-image galleries.
 
 = 2.1.5 - 2026-05-05 =
 **Added Enhanced Sub-Field Helper**

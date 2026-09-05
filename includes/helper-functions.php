@@ -383,10 +383,10 @@ function agrfuxd_render_carousel_gallery($images, $field, $unique_id) {
         </div>
 
         <?php if ($arrows) : ?>
-            <button class="agrfuxd-carousel-arrow agrfuxd-carousel-prev" aria-label="<?php esc_attr_e('Previous', 'advanced-gallery-repeater-fields-for-acf'); ?>">
+            <button type="button" class="agrfuxd-carousel-arrow agrfuxd-carousel-prev" aria-label="<?php esc_attr_e('Previous', 'advanced-gallery-repeater-fields-for-acf'); ?>">
                 <svg viewBox="0 0 24 24" width="32" height="32"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
             </button>
-            <button class="agrfuxd-carousel-arrow agrfuxd-carousel-next" aria-label="<?php esc_attr_e('Next', 'advanced-gallery-repeater-fields-for-acf'); ?>">
+            <button type="button" class="agrfuxd-carousel-arrow agrfuxd-carousel-next" aria-label="<?php esc_attr_e('Next', 'advanced-gallery-repeater-fields-for-acf'); ?>">
                 <svg viewBox="0 0 24 24" width="32" height="32"><path fill="currentColor" d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
             </button>
         <?php endif; ?>
@@ -394,7 +394,7 @@ function agrfuxd_render_carousel_gallery($images, $field, $unique_id) {
         <?php if ($dots) : ?>
             <div class="agrfuxd-carousel-dots">
                 <?php for ($i = 0; $i < ceil(count($images) / $slides_to_show); $i++) : ?>
-                    <button class="agrfuxd-carousel-dot <?php echo esc_attr($i === 0 ? 'active' : ''); ?>"
+                    <button type="button" class="agrfuxd-carousel-dot <?php echo esc_attr($i === 0 ? 'active' : ''); ?>"
                             data-index="<?php echo esc_attr($i); ?>"></button>
                 <?php endfor; ?>
             </div>
@@ -415,11 +415,11 @@ function agrfuxd_render_lightbox_modal($images, $unique_id) {
         <div class="agrfuxd-lightbox-overlay"></div>
 
         <div class="agrfuxd-lightbox-container">
-            <button class="agrfuxd-lightbox-close" aria-label="<?php esc_attr_e('Close', 'advanced-gallery-repeater-fields-for-acf'); ?>">
+            <button type="button" class="agrfuxd-lightbox-close" aria-label="<?php esc_attr_e('Close', 'advanced-gallery-repeater-fields-for-acf'); ?>">
                 <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
             </button>
 
-            <button class="agrfuxd-lightbox-nav agrfuxd-lightbox-prev" aria-label="<?php esc_attr_e('Previous', 'advanced-gallery-repeater-fields-for-acf'); ?>">
+            <button type="button" class="agrfuxd-lightbox-nav agrfuxd-lightbox-prev" aria-label="<?php esc_attr_e('Previous', 'advanced-gallery-repeater-fields-for-acf'); ?>">
                 <svg viewBox="0 0 24 24" width="40" height="40"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
             </button>
 
@@ -435,14 +435,14 @@ function agrfuxd_render_lightbox_modal($images, $unique_id) {
                 </div>
             </div>
 
-            <button class="agrfuxd-lightbox-nav agrfuxd-lightbox-next" aria-label="<?php esc_attr_e('Next', 'advanced-gallery-repeater-fields-for-acf'); ?>">
+            <button type="button" class="agrfuxd-lightbox-nav agrfuxd-lightbox-next" aria-label="<?php esc_attr_e('Next', 'advanced-gallery-repeater-fields-for-acf'); ?>">
                 <svg viewBox="0 0 24 24" width="40" height="40"><path fill="currentColor" d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
             </button>
         </div>
 
         <div class="agrfuxd-lightbox-thumbnails">
             <?php foreach ($images as $index => $image) : ?>
-                <button class="agrfuxd-lightbox-thumb"
+                <button type="button" class="agrfuxd-lightbox-thumb"
                         data-index="<?php echo esc_attr($index); ?>"
                         data-src="<?php echo esc_url($image['url']); ?>"
                         data-title="<?php echo esc_attr($image['title'] ?? ''); ?>"

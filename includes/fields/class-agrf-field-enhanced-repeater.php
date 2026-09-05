@@ -44,6 +44,51 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
 
         // Register revision field filters to handle repeater data in post revisions
         add_filter('_wp_post_revision_fields', array($this, 'register_revision_field_filters'), 20, 2);
+
+        // ACF only flattens/nests sub-fields for the container types it ships
+        // with - these filters are registered per field type. Without them our
+        // sub-fields are silently dropped by acf_add_local_field_group(), local
+        // JSON sync, and Tools > Export/Import.
+        $this->add_field_filter('acf/prepare_field_for_export', array($this, 'prepare_field_for_export'));
+        $this->add_field_filter('acf/prepare_field_for_import', array($this, 'prepare_field_for_import'));
+    }
+
+    /**
+     * Keep sub-fields nested when the field group is exported
+     *
+     * @param array $field The field settings.
+     * @return array
+     */
+    public function prepare_field_for_export($field) {
+        if (!empty($field['sub_fields'])) {
+            $field['sub_fields'] = acf_prepare_fields_for_export($field['sub_fields']);
+        }
+
+        return $field;
+    }
+
+    /**
+     * Flatten sub-fields into siblings when the field group is imported
+     *
+     * ACF stores sub-fields as separate field records pointing back at the
+     * parent, so the importer expects [field, sub_1, sub_2, ...].
+     *
+     * @param array $field The field settings.
+     * @return array
+     */
+    public function prepare_field_for_import($field) {
+        if (empty($field['sub_fields'])) {
+            return $field;
+        }
+
+        $sub_fields = acf_extract_var($field, 'sub_fields');
+
+        foreach ($sub_fields as $i => $sub_field) {
+            $sub_fields[$i]['parent'] = $field['key'];
+            $sub_fields[$i]['menu_order'] = $i;
+        }
+
+        return array_merge(array($field), $sub_fields);
     }
 
     /**
@@ -430,6 +475,11 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
 
     /**
      * Format value for frontend
+     *
+     * The stored/loaded value is keyed by sub-field key (that is what ACF's
+     * get_sub_field() looks for). get_field() callers expect rows keyed by
+     * sub-field name with each value run through its own field type's
+     * formatter, exactly like ACF's native repeater returns.
      */
     public function format_value($value, $post_id, $field) {
         // Return empty array if no value
@@ -437,8 +487,83 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
             return array();
         }
 
-        // Let ACF handle sub-field formatting
-        return $value;
+        $sub_fields = $this->get_sub_fields($field);
+
+        if (empty($sub_fields)) {
+            return $value;
+        }
+
+        $rows = array();
+
+        foreach ($value as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $formatted_row = array();
+
+            foreach ($sub_fields as $sub_field) {
+                $sub_value = $this->extract_sub_value($row, $sub_field);
+                $name = !empty($sub_field['_name']) ? $sub_field['_name'] : $sub_field['name'];
+
+                $formatted_row[$name] = function_exists('acf_format_value')
+                    ? acf_format_value($sub_value, $post_id, $sub_field)
+                    : $sub_value;
+            }
+
+            $rows[] = $formatted_row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Get the repeater's sub-fields, tolerating a missing/empty lookup
+     *
+     * @param array $field Field array.
+     * @return array
+     */
+    protected function get_sub_fields($field) {
+        if (!empty($field['sub_fields']) && is_array($field['sub_fields'])) {
+            return $field['sub_fields'];
+        }
+
+        $sub_fields = acf_get_fields($field);
+
+        return is_array($sub_fields) ? $sub_fields : array();
+    }
+
+    /**
+     * Pull one sub-field's value out of a stored row
+     *
+     * Rows may be keyed by field key (current format), or by field name
+     * (the format this plugin wrote before 2.1.6, and the format used when a
+     * developer calls update_field() with plain names).
+     *
+     * @param array $row       A single stored row.
+     * @param array $sub_field Sub-field array.
+     * @return mixed Sub-field value, or null when the row has no value for it.
+     */
+    protected function extract_sub_value($row, $sub_field) {
+        $candidates = array();
+
+        if (!empty($sub_field['key'])) {
+            $candidates[] = $sub_field['key'];
+        }
+        if (!empty($sub_field['_name'])) {
+            $candidates[] = $sub_field['_name'];
+        }
+        if (!empty($sub_field['name'])) {
+            $candidates[] = $sub_field['name'];
+        }
+
+        foreach ($candidates as $candidate) {
+            if (array_key_exists($candidate, $row)) {
+                return $row[$candidate];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -470,7 +595,8 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
     /**
      * Update value before saving
      *
-     * SIMPLIFIED: Let ACF handle the storage instead of doing it manually
+     * Rows are stored keyed by sub-field key, matching ACF's own convention so
+     * that have_rows() / get_sub_field() can resolve them.
      */
     public function update_value($value, $post_id, $field) {
         // Return null if empty
@@ -478,30 +604,55 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
             return null;
         }
 
-        // Remove completely empty rows (optional - keeps data clean)
-        $value = array_filter($value, function($row) {
+        $sub_fields = $this->get_sub_fields($field);
+        $rows = array();
+
+        foreach ($value as $row) {
             if (!is_array($row)) {
-                return false;
+                continue;
             }
-            // Check if row has any non-empty values
+
+            // Re-key the row. Posted rows already arrive keyed by field key,
+            // but update_field() calls from theme code usually use names.
+            if (!empty($sub_fields)) {
+                $normalized_row = array();
+                foreach ($sub_fields as $sub_field) {
+                    $normalized_row[$sub_field['key']] = $this->extract_sub_value($row, $sub_field);
+                }
+                $row = $normalized_row;
+            }
+
+            // Skip completely empty rows (keeps the stored data clean)
+            $has_value = false;
             foreach ($row as $val) {
                 if (!empty($val) || $val === '0' || $val === 0) {
-                    return true;
+                    $has_value = true;
+                    break;
                 }
             }
-            return false;
-        });
 
-        // Reset array indexes to 0, 1, 2... (required for ACF)
-        $value = array_values($value);
+            if ($has_value) {
+                $rows[] = $row;
+            }
+        }
 
-        return $value;
+        // Array indexes must be 0, 1, 2... for ACF's row loop
+        return empty($rows) ? null : $rows;
     }
 
     /**
      * Load value from database
      */
     public function load_value($value, $post_id, $field) {
+        $sub_fields = $this->get_sub_fields($field);
+
+        // Native ACF repeater storage: the field's own meta holds the row count
+        // and each sub value lives in its own "{field}_{row}_{sub}" meta row.
+        // WP All Import writes this format, so read it as well as our own.
+        if (is_numeric($value)) {
+            return $this->load_rows_from_meta(intval($value), $post_id, $field, $sub_fields);
+        }
+
         // Handle serialized data
         if (is_string($value) && !empty($value)) {
             $value = maybe_unserialize($value);
@@ -512,41 +663,78 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
             return array();
         }
 
-        // Get sub-fields for key mapping
-        $sub_fields = acf_get_fields($field);
-
         if (empty($sub_fields)) {
             return $value;
         }
 
-        // Normalize the value structure - ensure consistent key usage
+        // Normalize every row to be keyed by sub-field key. ACF's
+        // get_sub_field() resolves a row value by key, so rows keyed by field
+        // name (how this plugin stored them before 2.1.6) silently returned
+        // nothing inside a have_rows() loop.
         $normalized_value = array();
-        foreach ($value as $row_index => $row) {
+
+        foreach ($value as $row) {
             if (!is_array($row)) {
                 continue;
             }
 
             $normalized_row = array();
             foreach ($sub_fields as $sub_field) {
-                $sub_field_value = null;
-
-                // Try to find the value using different possible keys
-                if (isset($row[$sub_field['key']])) {
-                    $sub_field_value = $row[$sub_field['key']];
-                } elseif (isset($row[$sub_field['_name']])) {
-                    $sub_field_value = $row[$sub_field['_name']];
-                } elseif (isset($row[$sub_field['name']])) {
-                    $sub_field_value = $row[$sub_field['name']];
-                }
-
-                // Store using _name for consistency (this is what ACF uses in form inputs)
-                $normalized_row[$sub_field['_name']] = $sub_field_value;
+                $normalized_row[$sub_field['key']] = $this->extract_sub_value($row, $sub_field);
             }
 
-            $normalized_value[$row_index] = $normalized_row;
+            $normalized_value[] = $normalized_row;
         }
 
         return $normalized_value;
+    }
+
+    /**
+     * Rebuild rows stored in ACF's native repeater meta layout
+     *
+     * @param int   $count      Number of rows recorded in the field's own meta.
+     * @param mixed $post_id    ACF post ID.
+     * @param array $field      Field array.
+     * @param array $sub_fields Sub-field arrays.
+     * @return array
+     */
+    protected function load_rows_from_meta($count, $post_id, $field, $sub_fields) {
+        $rows = array();
+
+        if ($count < 1 || empty($sub_fields) || empty($field['name'])) {
+            return $rows;
+        }
+
+        for ($i = 0; $i < $count; $i++) {
+            $row = array();
+
+            foreach ($sub_fields as $sub_field) {
+                $meta_key = $field['name'] . '_' . $i . '_' . $sub_field['name'];
+                $row[$sub_field['key']] = $this->get_sub_field_meta($post_id, $meta_key);
+            }
+
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Read a single sub-field meta value
+     *
+     * acf_get_metadata() resolves post/user/term/option IDs the same way ACF
+     * does; get_post_meta() is only a fallback for very old ACF builds.
+     *
+     * @param mixed  $post_id  ACF post ID.
+     * @param string $meta_key Meta key to read.
+     * @return mixed
+     */
+    protected function get_sub_field_meta($post_id, $meta_key) {
+        if (function_exists('acf_get_metadata')) {
+            return acf_get_metadata($post_id, $meta_key);
+        }
+
+        return get_post_meta($post_id, $meta_key, true);
     }
 
     /**

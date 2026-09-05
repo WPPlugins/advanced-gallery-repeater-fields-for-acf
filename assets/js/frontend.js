@@ -184,12 +184,50 @@
         var currentGallery = null;
         var currentIndex = 0;
         var images = [];
-        var originalBodyOverflow = '';
-        var originalBodyPosition = '';
         var scrollPosition = 0;
+        var isLocked = false;
 
         // Disable Elementor's lightbox for our galleries
         $('.agrfuxd-lightbox-trigger').attr('data-elementor-open-lightbox', 'no');
+
+        /**
+         * Lock/unlock page scrolling.
+         *
+         * Locking only ever adds styles we own (a body class plus an inline
+         * "top"), and unlocking only ever removes them. We never read the
+         * computed overflow/position off <body> and write it back: on themes
+         * that ship "body { overflow-x: hidden }" that round trip re-applies
+         * "overflow: hidden" to the body after closing and leaves the page
+         * unscrollable.
+         */
+        function lockScroll() {
+            if (isLocked) {
+                return;
+            }
+            isLocked = true;
+            scrollPosition = $(window).scrollTop();
+            $('body').addClass('agrfuxd-scroll-locked').css('top', -scrollPosition + 'px');
+        }
+
+        function unlockScroll() {
+            if (!isLocked) {
+                return;
+            }
+            isLocked = false;
+
+            // Drop our own lock, plus any scroll lock Elementor's lightbox may
+            // have applied on the same click before we stopped it.
+            $('body')
+                .removeClass('agrfuxd-scroll-locked elementor-lightbox-prevent-scroll dialog-prevent-scroll')
+                .css({
+                    'top': '',
+                    'overflow': '',
+                    'position': '',
+                    'width': ''
+                });
+
+            $(window).scrollTop(scrollPosition);
+        }
 
         // Open lightbox
         $(document).on('click', '.agrfuxd-lightbox-trigger', function(e) {
@@ -199,11 +237,13 @@
 
             var $trigger = $(this);
             var galleryId = $trigger.data('gallery');
-            currentIndex = parseInt($trigger.data('index'));
 
-            // Get all images in this gallery
+            // Collect the gallery's triggers only. A bare [data-gallery] match
+            // also picks up the lightbox modal itself, which has no href - that
+            // added a phantom slide at the end of the strip and made the counter
+            // read one too high.
             images = [];
-            $('[data-gallery="' + galleryId + '"]').each(function() {
+            $('a.agrfuxd-lightbox-trigger[data-gallery="' + galleryId + '"]').each(function() {
                 images.push({
                     url: $(this).attr('href'),
                     title: $(this).find('img').attr('alt') || '',
@@ -212,15 +252,40 @@
             });
 
             currentGallery = galleryId;
-            openLightbox(currentIndex);
+            openLightbox(parseInt($trigger.data('index'), 10) || 0);
         });
 
         function openLightbox(index) {
             var $lightbox = $('#' + currentGallery + '-lightbox');
-            var image = images[index];
-            var isAlreadyOpen = $lightbox.hasClass('is-open');
 
-            $lightbox.find('.agrfuxd-lightbox-image').attr('src', image.url).attr('alt', image.title);
+            if (!$lightbox.length || !images.length) {
+                return;
+            }
+
+            // Wrap around both ends
+            if (index < 0) {
+                index = images.length - 1;
+            }
+            if (index >= images.length) {
+                index = 0;
+            }
+
+            var image = images[index];
+            currentIndex = index;
+
+            // Bind the load handler before setting src, and cover the case where
+            // the browser serves the image from cache (or the src is unchanged)
+            // and never fires "load" - without this the image stays at opacity 0.
+            var $img = $lightbox.find('.agrfuxd-lightbox-image');
+            $img.removeClass('is-loaded');
+            $img.one('load', function() {
+                $(this).addClass('is-loaded');
+            });
+            $img.attr('src', image.url).attr('alt', image.title);
+            if ($img[0] && $img[0].complete) {
+                $img.addClass('is-loaded');
+            }
+
             $lightbox.find('.agrfuxd-lightbox-title').text(image.title);
             $lightbox.find('.agrfuxd-lightbox-caption').text(image.caption);
             $lightbox.find('.agrfuxd-lightbox-counter').text((index + 1) + ' / ' + images.length);
@@ -229,76 +294,43 @@
             $lightbox.find('.agrfuxd-lightbox-thumb').removeClass('is-active');
             $lightbox.find('.agrfuxd-lightbox-thumb').eq(index).addClass('is-active');
 
-            // Update current index
-            currentIndex = index;
+            // Arrows are pointless on a single-image gallery
+            $lightbox.find('.agrfuxd-lightbox-nav').toggleClass('agrfuxd-is-hidden', images.length < 2);
 
-            // Only save scroll position and apply body styles if not already open
-            if (!isAlreadyOpen) {
-                // Save current scroll position and body styles
-                scrollPosition = $(window).scrollTop();
-                originalBodyOverflow = $('body').css('overflow');
-                originalBodyPosition = $('body').css('position');
-
-                // Prevent scrolling and show lightbox
+            if (!$lightbox.hasClass('is-open')) {
                 $lightbox.attr('aria-hidden', 'false').addClass('is-open');
-                $('body').css({
-                    'overflow': 'hidden',
-                    'position': 'fixed',
-                    'width': '100%',
-                    'top': -scrollPosition + 'px'
-                });
+                lockScroll();
             }
-
-            // Add loaded class to image when it loads
-            var $img = $lightbox.find('.agrfuxd-lightbox-image');
-            $img.removeClass('is-loaded');
-            $img.one('load', function() {
-                $(this).addClass('is-loaded');
-            });
         }
 
         function closeLightbox() {
-            // Close lightbox
             $('.agrfuxd-lightbox').attr('aria-hidden', 'true').removeClass('is-open');
-
-            // Restore body scrolling
-            $('body').css({
-                'overflow': originalBodyOverflow || '',
-                'position': originalBodyPosition || '',
-                'width': '',
-                'top': ''
-            });
-
-            // Restore scroll position
-            $(window).scrollTop(scrollPosition);
-
-            // Force remove any Elementor-added styles
-            setTimeout(function() {
-                $('body').removeClass('elementor-lightbox-prevent-close');
-                $('html, body').css('overflow', '');
-            }, 50);
+            unlockScroll();
+            currentGallery = null;
+            images = [];
         }
 
         // Close lightbox
-        $(document).on('click', '.agrfuxd-lightbox-close, .agrfuxd-lightbox-overlay', function() {
+        $(document).on('click', '.agrfuxd-lightbox-close, .agrfuxd-lightbox-overlay', function(e) {
+            e.preventDefault();
             closeLightbox();
         });
 
         // Navigation
-        $(document).on('click', '.agrfuxd-lightbox-prev', function() {
-            currentIndex = currentIndex > 0 ? currentIndex - 1 : images.length - 1;
-            openLightbox(currentIndex);
+        $(document).on('click', '.agrfuxd-lightbox-prev', function(e) {
+            e.preventDefault();
+            openLightbox(currentIndex - 1);
         });
 
-        $(document).on('click', '.agrfuxd-lightbox-next', function() {
-            currentIndex = currentIndex < images.length - 1 ? currentIndex + 1 : 0;
-            openLightbox(currentIndex);
+        $(document).on('click', '.agrfuxd-lightbox-next', function(e) {
+            e.preventDefault();
+            openLightbox(currentIndex + 1);
         });
 
         // Thumbnail navigation
-        $(document).on('click', '.agrfuxd-lightbox-thumb', function() {
-            var thumbIndex = $(this).index();
-            openLightbox(thumbIndex);
+        $(document).on('click', '.agrfuxd-lightbox-thumb', function(e) {
+            e.preventDefault();
+            openLightbox(parseInt($(this).data('index'), 10) || 0);
         });
 
         // Keyboard navigation
@@ -310,11 +342,11 @@
                 }
                 if (e.key === 'ArrowLeft' || e.keyCode === 37) {
                     e.preventDefault();
-                    $('.agrfuxd-lightbox-prev').click();
+                    openLightbox(currentIndex - 1);
                 }
                 if (e.key === 'ArrowRight' || e.keyCode === 39) {
                     e.preventDefault();
-                    $('.agrfuxd-lightbox-next').click();
+                    openLightbox(currentIndex + 1);
                 }
             }
         });

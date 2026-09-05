@@ -218,9 +218,13 @@
     justify-content: center;
     width: 44px;
     height: 44px;
+    padding: 0;
     background: rgba(255, 255, 255, 0.9);
     border: none;
     border-radius: 50%;
+    /* The icon path uses fill="currentColor", so the colour has to be set on
+       the button itself rather than only on the <svg>. */
+    color: var(--agrfuxd-text);
     cursor: pointer;
     box-shadow: var(--agrfuxd-shadow);
     transition: all 0.2s ease;
@@ -228,11 +232,14 @@
 
 .agrfuxd-carousel-arrow:hover {
     background: #fff;
+    color: var(--agrfuxd-text);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .agrfuxd-carousel-arrow svg {
+    display: block;
     fill: var(--agrfuxd-text);
+    pointer-events: none;
 }
 
 .agrfuxd-carousel-prev {
