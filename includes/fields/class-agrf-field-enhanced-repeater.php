@@ -506,15 +506,63 @@ class AGRFUXD_Field_Enhanced_Repeater extends acf_field {
                 $sub_value = $this->extract_sub_value($row, $sub_field);
                 $name = !empty($sub_field['_name']) ? $sub_field['_name'] : $sub_field['name'];
 
-                $formatted_row[$name] = function_exists('acf_format_value')
-                    ? acf_format_value($sub_value, $post_id, $sub_field)
-                    : $sub_value;
+                $formatted_row[$name] = $this->format_sub_value($sub_value, $post_id, $sub_field);
             }
 
             $rows[] = $formatted_row;
         }
 
         return $rows;
+    }
+
+    /**
+     * Format one sub-field value the way get_field() would
+     *
+     * acf_format_value() caches by post ID and field name. Every row of a
+     * repeater shares the same sub-field names, so from the second row on it
+     * handed back the first row's formatted value. Clearing that cache entry
+     * while each row is formatted keeps each row's own value.
+     *
+     * @param mixed $value     Raw sub-field value.
+     * @param mixed $post_id   ACF post ID.
+     * @param array $sub_field Sub-field array.
+     * @return mixed Formatted value.
+     */
+    protected function format_sub_value($value, $post_id, $sub_field) {
+        if (!function_exists('acf_format_value')) {
+            return $value;
+        }
+
+        if (empty($sub_field['name']) || !function_exists('acf_get_store')) {
+            return acf_format_value($value, $post_id, $sub_field);
+        }
+
+        // Drop any cached formatted value for this sub-field name while this
+        // row is formatted, then put the previous cache entry back.
+        $store      = acf_get_store('values');
+        $cache_keys = array(
+            $post_id . ':' . $sub_field['name'] . ':formatted',
+            $post_id . ':' . $sub_field['name'] . ':escaped',
+        );
+        $cached = array();
+
+        foreach ($cache_keys as $cache_key) {
+            if ($store->has($cache_key)) {
+                $cached[$cache_key] = $store->get($cache_key);
+                $store->remove($cache_key);
+            }
+        }
+
+        $formatted = acf_format_value($value, $post_id, $sub_field);
+
+        foreach ($cache_keys as $cache_key) {
+            $store->remove($cache_key);
+            if (array_key_exists($cache_key, $cached)) {
+                $store->set($cache_key, $cached[$cache_key]);
+            }
+        }
+
+        return $formatted;
     }
 
     /**

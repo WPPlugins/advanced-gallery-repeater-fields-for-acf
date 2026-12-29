@@ -2,8 +2,8 @@
 Contributors: uxdexperts
 Tags: acf, gallery, repeater, custom fields, acf addon
 Requires at least: 5.8
-Tested up to: 7.0
-Stable tag: 2.1.6
+Tested up to: 7.2
+Stable tag: 2.1.7
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -62,7 +62,7 @@ Create beautiful repeating content sections with pre-built templates.
 
 * **Works with ACF Free!** - Both fields fully functional with free ACF
 * **Zero Coding** - Configure everything in field settings
-* **Auto-Rendering** - Use standard `the_field()` or `get_field()`
+* **Simple Output** - Display galleries with the `[agrfuxd_gallery]` shortcode, the helper functions, or the Elementor widgets
 * **Fully Responsive** - Mobile-friendly layouts
 * **Fast Performance** - Optimized CSS and JS
 * **Accessible** - ARIA labels and keyboard navigation
@@ -96,8 +96,8 @@ Fully compatible with WP All Import Pro and the ACF Add-On:
 **Basic Usage:**
 `
 <?php
-// Auto-renders based on field settings
-the_field('my_gallery');
+// Renders the gallery with the layout chosen in the field settings
+echo do_shortcode('[agrfuxd_gallery field="my_gallery"]');
 ?>
 `
 
@@ -106,7 +106,14 @@ the_field('my_gallery');
 <?php
 // Manual rendering with full control
 echo agrfuxd_render_enhanced_gallery('gallery_field', get_the_ID());
-echo agrfuxd_render_enhanced_repeater('repeater_field', get_the_ID());
+
+// Enhanced Repeater: loop through the rows
+if (have_rows('repeater_field')) {
+    while (have_rows('repeater_field')) {
+        the_row();
+        echo esc_html(get_sub_field('title'));
+    }
+}
 ?>
 `
 
@@ -150,7 +157,7 @@ echo agrfuxd_render_enhanced_repeater('repeater_field', get_the_ID());
 3. Add an **Enhanced Gallery** or **Enhanced Repeater** field
 4. Configure your desired layout in the field settings
 5. Assign the field group to your post types
-6. Use `<?php the_field('field_name'); ?>` in your template files
+6. Display a gallery with the `[agrfuxd_gallery field="field_name"]` shortcode, or use the helper functions from your template files
 
 == Frequently Asked Questions ==
 
@@ -160,12 +167,16 @@ echo agrfuxd_render_enhanced_repeater('repeater_field', get_the_ID());
 
 = How do I display the fields on my website? =
 
-Simply use ACF's standard template tags:
+Enhanced Gallery: use the `[agrfuxd_gallery field="your_field_name"]` shortcode in posts, pages, or a page builder's shortcode widget, or call the helper function in a template:
 `
-<?php the_field('your_field_name'); ?>
+<?php echo agrfuxd_render_enhanced_gallery('your_field_name', get_the_ID()); ?>
 `
 
-The plugin automatically renders the field with the layout you configured in the field settings.
+The gallery is rendered with the layout you configured in the field settings.
+
+Enhanced Repeater: loop through the rows with ACF's `have_rows()` and `get_sub_field()`, as you would with a repeater, or use the ACF Enhanced Repeater Elementor widget for the built-in layouts.
+
+`the_field()` and `get_field()` return the stored data (image arrays, IDs, or URLs for a gallery, and rows for a repeater) without the layout markup.
 
 = Can I customize the styling? =
 
@@ -216,7 +227,7 @@ Yes! Full native support with **Elementor** and other page builders:
 * ✅ Enhanced Repeater appears in ACF Repeater widget (Elementor Pro)
 * ✅ Works with Loop Grid and Dynamic Tags
 * ✅ Shortcode support: `[agrfuxd_gallery field="your_field"]`
-* ✅ See ELEMENTOR-INTEGRATION.md for detailed guide
+* ✅ Dedicated "ACF Enhanced Gallery" and "ACF Enhanced Repeater" widgets
 
 **Other Page Builders:**
 * Beaver Builder - Full ACF support
@@ -241,7 +252,7 @@ Yes! ACF's native export/import functionality works perfectly with these field t
 
 = Where can I get support? =
 
-For support requests, please visit our [support forum](https://uxdesignexperts.com/support/) or [GitHub repository](https://github.com/uxdexperts/advanced-gallery-repeater-fields-acf).
+For support requests, please use the [support forum on WordPress.org](https://wordpress.org/support/plugin/advanced-gallery-repeater-fields-for-acf/).
 
 == Screenshots ==
 
@@ -249,10 +260,21 @@ For support requests, please visit our [support forum](https://uxdesignexperts.c
 2. Gallery grid layout on frontend - Responsive grid with customizable columns
 3. Gallery masonry layout - Pinterest-style masonry with variable heights
 4. Gallery carousel layout - Touch-enabled slider with autoplay and navigation
-5. Built-in lightbox - Full-screen image viewing with thumbnails and keyboard navigation
-6. Enhanced Repeater field in admin - Add, remove, duplicate, and reorder rows without ACF Pro
 
 == Changelog ==
+
+= 2.1.7 - 2026-12-30 =
+**Maintenance Release: Repeater Data, Gallery Return Formats, and Compatibility**
+
+* **FIXED:** `get_field()` on an Enhanced Repeater returned the first row's values for every row. Each sub-field value was passed through `acf_format_value()`, which caches by field name, and all rows share the same sub-field names. `have_rows()` / `get_sub_field()` were not affected.
+* **FIXED:** The gallery shortcode and `agrfuxd_render_enhanced_gallery()` showed warnings and empty images when the gallery's Return Format was "Image ID", and caused a fatal error on PHP 8 when it was "Image URL". Both formats are now converted to image data before rendering, including in the Elementor gallery widget.
+* **FIXED:** Division by zero when rendering carousel pagination dots if "Slides to Show" was saved as 0.
+* **FIXED:** "Undefined array key \"columns\"" warning from the ACF Enhanced Gallery Elementor widget when the Columns control was left at its default.
+* **SECURITY:** The gallery field's attachment AJAX handler now checks that the current user can upload files.
+* **IMPROVED:** Escaping and translator comments flagged by Plugin Check in the Elementor widgets.
+* **FIXED:** The Documentation link on the settings page pointed to the wrong wordpress.org address.
+* **UPDATED:** Readme usage examples now describe how galleries and repeaters are displayed. Tested up to WordPress 7.2.
+* **REMOVED:** Unused `.DS_Store` file from the plugin folder.
 
 = 2.1.6 - 2026-09-03 =
 **Fixed Repeater Loops, WP All Import Support, and Lightbox Navigation**
@@ -482,6 +504,9 @@ For support requests, please visit our [support forum](https://uxdesignexperts.c
 
 == Upgrade Notice ==
 
+= 2.1.7 =
+Fixes get_field() returning the first repeater row for every row, and fixes gallery output when Return Format is set to Image ID or Image URL. Recommended update.
+
 = 1.2.0 =
 **Major update!** Enhanced Repeater now works with ACF Free - no ACF Pro required! Custom admin interface with full add/edit/reorder functionality. Highly recommended upgrade for all users.
 
@@ -501,14 +526,8 @@ Parameters:
 
 Returns: (string) HTML output
 
-**agrfuxd_render_enhanced_repeater( $field_name, $post_id )**
-Manually render an Enhanced Repeater field with its configured layout.
-
-Parameters:
-* `$field_name` (string) - The field name or key
-* `$post_id` (int|null) - Post ID (defaults to current post)
-
-Returns: (string) HTML output
+**agrfuxd_get_sub_field( $selector, $format = true )**
+Wrapper around ACF's `get_sub_field()` for use inside `have_rows()` loops. Image and file arrays are returned as their URL.
 
 = CSS Variables =
 

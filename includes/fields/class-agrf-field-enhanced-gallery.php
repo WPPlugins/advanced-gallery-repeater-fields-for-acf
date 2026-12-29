@@ -487,6 +487,11 @@ class AGRFUXD_Field_Enhanced_Gallery extends acf_field {
     public function ajax_get_attachment() {
         check_ajax_referer('agrfuxd_gallery_nonce', 'nonce');
 
+        // Only users who can work with the media library may read attachment details
+        if (!current_user_can('upload_files')) {
+            wp_send_json_error(null, 403);
+        }
+
         $attachment_id = intval(wp_unslash($_POST['attachment_id'] ?? 0));
         $field_name = sanitize_text_field(wp_unslash($_POST['field_name'] ?? ''));
         $preview_size = sanitize_text_field(wp_unslash($_POST['preview_size'] ?? 'medium'));

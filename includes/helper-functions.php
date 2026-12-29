@@ -101,6 +101,61 @@ function agrfuxd_gallery_shortcode($atts) {
 add_shortcode('agrfuxd_gallery', 'agrfuxd_gallery_shortcode');
 
 /**
+ * Turn gallery values into image arrays
+ *
+ * get_field_object() returns the value in the field's Return Format, so a
+ * gallery set to "Image ID" or "Image URL" hands over plain IDs or URLs.
+ * The layout renderers expect the image array format.
+ *
+ * @param mixed $images Gallery value.
+ * @return array List of image arrays.
+ */
+function agrfuxd_normalize_gallery_images($images) {
+    if (!is_array($images)) {
+        return array();
+    }
+
+    $normalized = array();
+
+    foreach ($images as $image) {
+        if (is_array($image)) {
+            if (!empty($image['url'])) {
+                $normalized[] = $image;
+            }
+            continue;
+        }
+
+        if (is_numeric($image)) {
+            $attachment_id = intval($image);
+        } elseif (is_string($image) && $image !== '') {
+            $attachment_id = attachment_url_to_postid($image);
+
+            // URL that is not in the media library: still show the image
+            if (!$attachment_id) {
+                $normalized[] = array(
+                    'ID'      => 0,
+                    'url'     => $image,
+                    'alt'     => '',
+                    'title'   => '',
+                    'caption' => '',
+                    'sizes'   => array(),
+                );
+                continue;
+            }
+        } else {
+            continue;
+        }
+
+        $attachment = function_exists('acf_get_attachment') ? acf_get_attachment($attachment_id) : false;
+        if (is_array($attachment) && !empty($attachment['url'])) {
+            $normalized[] = $attachment;
+        }
+    }
+
+    return $normalized;
+}
+
+/**
  * Helper function to render Enhanced Gallery on frontend
  */
 function agrfuxd_render_enhanced_gallery($field_name, $post_id = null) {
@@ -118,9 +173,9 @@ function agrfuxd_render_enhanced_gallery($field_name, $post_id = null) {
         return '<!-- ACF Gallery Error: Field "' . esc_html($field_name) . '" is not an Enhanced Gallery field -->';
     }
 
-    $images = $field['value'];
+    $images = agrfuxd_normalize_gallery_images($field['value']);
 
-    if (empty($images) || !is_array($images)) {
+    if (empty($images)) {
         return '<!-- ACF Gallery: No images in gallery -->';
     }
 
@@ -161,6 +216,7 @@ function agrfuxd_render_enhanced_gallery($field_name, $post_id = null) {
  * Render Grid Gallery
  */
 function agrfuxd_render_grid_gallery($images, $field, $unique_id) {
+    $images = agrfuxd_normalize_gallery_images($images);
     $columns = $field['columns'] ?? 3;
     $gap = $field['gap'] ?? 15;
     $image_size = $field['image_size'] ?? 'medium';
@@ -216,6 +272,7 @@ function agrfuxd_render_grid_gallery($images, $field, $unique_id) {
  * Render Masonry Gallery
  */
 function agrfuxd_render_masonry_gallery($images, $field, $unique_id) {
+    $images = agrfuxd_normalize_gallery_images($images);
     $columns = $field['columns'] ?? 3;
     $gap = $field['gap'] ?? 15;
     $image_size = $field['image_size'] ?? 'medium';
@@ -274,6 +331,7 @@ function agrfuxd_render_masonry_gallery($images, $field, $unique_id) {
  * Render Justified Gallery
  */
 function agrfuxd_render_justified_gallery($images, $field, $unique_id) {
+    $images = agrfuxd_normalize_gallery_images($images);
     $gap = $field['gap'] ?? 5;
     $image_size = $field['image_size'] ?? 'medium';
     $lightbox = $field['enable_lightbox'] ?? true;
@@ -330,6 +388,7 @@ function agrfuxd_render_justified_gallery($images, $field, $unique_id) {
  * Render Carousel Gallery
  */
 function agrfuxd_render_carousel_gallery($images, $field, $unique_id) {
+    $images = agrfuxd_normalize_gallery_images($images);
     $image_size = $field['image_size'] ?? 'medium_large';
     $caption = $field['show_caption'] ?? false;
     $autoplay = $field['carousel_autoplay'] ?? true;
@@ -393,7 +452,10 @@ function agrfuxd_render_carousel_gallery($images, $field, $unique_id) {
 
         <?php if ($dots) : ?>
             <div class="agrfuxd-carousel-dots">
-                <?php for ($i = 0; $i < ceil(count($images) / $slides_to_show); $i++) : ?>
+                <?php
+                $slides_to_show = max(1, intval($slides_to_show));
+                for ($i = 0; $i < ceil(count($images) / $slides_to_show); $i++) :
+                    ?>
                     <button type="button" class="agrfuxd-carousel-dot <?php echo esc_attr($i === 0 ? 'active' : ''); ?>"
                             data-index="<?php echo esc_attr($i); ?>"></button>
                 <?php endfor; ?>
@@ -409,6 +471,7 @@ function agrfuxd_render_carousel_gallery($images, $field, $unique_id) {
  * Render Lightbox Modal
  */
 function agrfuxd_render_lightbox_modal($images, $unique_id) {
+    $images = agrfuxd_normalize_gallery_images($images);
     ob_start();
     ?>
     <div id="<?php echo esc_attr($unique_id); ?>-lightbox" class="agrfuxd-lightbox" data-gallery="<?php echo esc_attr($unique_id); ?>" aria-hidden="true">

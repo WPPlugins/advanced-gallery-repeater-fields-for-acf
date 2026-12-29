@@ -550,7 +550,8 @@ class AGRFUXD_Enhanced_Gallery_Widget extends \Elementor\Widget_Base {
             if ($is_editor) {
                 echo '<div class="agrfuxd-elementor-notice">';
                 echo '<p>' . esc_html__('No images found in the selected gallery field.', 'advanced-gallery-repeater-fields-for-acf') . '</p>';
-                echo '<p><small>' . sprintf(esc_html__('Post ID: %s | Field: %s', 'advanced-gallery-repeater-fields-for-acf'), $post_id ? $post_id : 'Not found', esc_html($settings['acf_field'])) . '</small></p>';
+                /* translators: 1: Post ID, 2: ACF field name */
+                echo '<p><small>' . sprintf(esc_html__('Post ID: %1$s | Field: %2$s', 'advanced-gallery-repeater-fields-for-acf'), esc_html($post_id ? $post_id : __('Not found', 'advanced-gallery-repeater-fields-for-acf')), esc_html($settings['acf_field'])) . '</small></p>';
                 echo '<p><small>' . esc_html__('Tip: Enter a Post/Product ID in "Preview Post ID" setting to preview data in the editor.', 'advanced-gallery-repeater-fields-for-acf') . '</small></p>';
                 echo '</div>';
             }
@@ -575,7 +576,7 @@ class AGRFUXD_Enhanced_Gallery_Widget extends \Elementor\Widget_Base {
 
         // Build field array for render functions
         $field = [
-            'columns' => $settings['columns'],
+            'columns' => !empty($settings['columns']) ? $settings['columns'] : 3,
             'gap' => $settings['gap']['size'] ?? 15,
             'image_size' => $image_size,
             'enable_lightbox' => $lightbox,

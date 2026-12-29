@@ -1111,7 +1111,7 @@ class AGRFUXD_Enhanced_Repeater_Widget extends \Elementor\Widget_Base {
         foreach ($rows as $index => $row) {
             $title = !empty($title_field) && !empty($row[$title_field]) ? $row[$title_field] : 'Tab ' . ($index + 1);
             $active = ($index === 0) ? ' active' : '';
-            echo '<button class="agrfuxd-tab-title' . $active . '" data-tab="' . esc_attr($id . '-' . $index) . '">' . esc_html($title) . '</button>';
+            echo '<button class="agrfuxd-tab-title' . esc_attr($active) . '" data-tab="' . esc_attr($id . '-' . $index) . '">' . esc_html($title) . '</button>';
         }
         echo '</div>';
 
@@ -1121,7 +1121,7 @@ class AGRFUXD_Enhanced_Repeater_Widget extends \Elementor\Widget_Base {
             $active = ($index === 0) ? ' active' : '';
             $display = ($index === 0) ? '' : ' style="display:none;"';
 
-            echo '<div class="agrfuxd-tab-panel agrfuxd-repeater-item' . $active . '" id="' . esc_attr($id . '-' . $index) . '"' . $display . '>';
+            echo '<div class="agrfuxd-tab-panel agrfuxd-repeater-item' . esc_attr($active) . '" id="' . esc_attr($id . '-' . $index) . '"' . ($display ? ' style="display:none;"' : '') . '>';
 
             if (!empty($content_field) && !empty($row[$content_field])) {
                 echo wp_kses_post($row[$content_field]);

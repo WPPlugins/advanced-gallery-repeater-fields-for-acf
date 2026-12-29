@@ -148,7 +148,7 @@ if (!defined('ABSPATH')) {
 
                     <div class="agrfuxd-notice notice-info">
                         <span class="dashicons dashicons-info"></span>
-                        <p><?php esc_html_e('Configure layouts in the field settings when editing your field group. All layouts work automatically with the_field() or shortcodes.', 'advanced-gallery-repeater-fields-for-acf'); ?></p>
+                        <p><?php esc_html_e('Configure layouts in the field settings when editing your field group. Galleries are displayed with the [agrfuxd_gallery] shortcode, the helper function, or the Elementor widgets.', 'advanced-gallery-repeater-fields-for-acf'); ?></p>
                     </div>
                 </div>
             </div>
@@ -161,10 +161,10 @@ if (!defined('ABSPATH')) {
                 </div>
                 <div class="agrfuxd-card-body">
                     <div class="agrfuxd-code-example">
-                        <h3><?php esc_html_e('Gallery with the_field()', 'advanced-gallery-repeater-fields-for-acf'); ?></h3>
+                        <h3><?php esc_html_e('Gallery with the Shortcode', 'advanced-gallery-repeater-fields-for-acf'); ?></h3>
                         <pre><code>&lt;?php
-// Auto-renders with configured layout
-the_field('project_gallery');
+// Renders with the configured layout
+echo do_shortcode('[agrfuxd_gallery field="project_gallery"]');
 ?&gt;</code></pre>
                     </div>
 
@@ -224,7 +224,7 @@ endif;
                             </a>
                         </li>
                         <li>
-                            <a href="https://wordpress.org/plugins/advanced-gallery-repeater-fields-acf/" target="_blank" rel="noopener noreferrer">
+                            <a href="https://wordpress.org/plugins/advanced-gallery-repeater-fields-for-acf/" target="_blank" rel="noopener noreferrer">
                                 <span class="dashicons dashicons-book"></span>
                                 <?php esc_html_e('Documentation', 'advanced-gallery-repeater-fields-for-acf'); ?>
                             </a>
